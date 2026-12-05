@@ -72,5 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: npm install --global vercel@latest
+      - name: Link the Vercel project
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - name: Promote to production
         run: vercel promote "${{ needs.deploy.outputs.url }}" --yes --token=${{ secrets.VERCEL_TOKEN }}
