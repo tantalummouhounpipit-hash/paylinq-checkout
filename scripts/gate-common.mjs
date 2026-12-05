@@ -13,8 +13,14 @@ const headers = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
   : {};
 
 export async function getJson(path) {
-  const res = await fetch(`${DEPLOY_URL}${path}`, { headers, signal: AbortSignal.timeout(30000) });
+  const res = await fetch(`${DEPLOY_URL}${path}`, { headers, redirect: "manual", signal: AbortSignal.timeout(30000) });
+  if (res.status >= 300 && res.status < 400) {
+    const to = (res.headers.get("location") || "").split("?")[0];
+    throw new Error(`${path} returned HTTP ${res.status}, redirecting to ${to}`);
+  }
   if (!res.ok) throw new Error(`${path} returned HTTP ${res.status}`);
+  const type = res.headers.get("content-type") || "";
+  if (!type.includes("json")) throw new Error(`${path} returned a web page (${type.split(";")[0] || "no content type"}), not JSON`);
   return res.json();
 }
 
