@@ -71,8 +71,12 @@ jobs:
     needs: [deploy, latency-gate, money-gate]
     runs-on: ubuntu-latest
     steps:
-      - run: npm install --global vercel@latest
-      - name: Link the Vercel project
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - name: Promote to production
-        run: vercel promote "${{ needs.deploy.outputs.url }}" --yes --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
+        run: |
+          team=""; case "$VERCEL_ORG_ID" in team_*) team="?teamId=$VERCEL_ORG_ID";; esac
+          id=$(curl -sS --fail-with-body -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${DEPLOY_URL#https://}$team" | jq -r .id)
+          curl -sS --fail-with-body -X POST -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$id$team"
+          echo "Promoted $DEPLOY_URL to production" >> "$GITHUB_STEP_SUMMARY"
