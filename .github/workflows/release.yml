@@ -1,0 +1,76 @@
+# PayLinq checkout release pipeline.
+# Every push builds a deployment that is NOT live yet and runs the gates before anything goes live.
+# Pushes to main are promoted to production only if every gate passes.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  IS_MAIN: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --global vercel@latest
+      - name: Pull Vercel project settings
+        run: vercel pull --yes --environment=${{ env.IS_MAIN == 'true' && 'production' || 'preview' }} --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Build
+        run: vercel build ${{ env.IS_MAIN == 'true' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Deploy (not live yet)
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt ${{ env.IS_MAIN == 'true' && '--prod --skip-domain' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployment under test: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  latency-gate:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: p95 within budget for every demo link
+        run: node scripts/latency-gate.mjs
+        env:
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+
+  money-gate:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exact amounts for every demo link
+        run: node scripts/money-gate.mjs
+        env:
+          DEPLOY_URL: ${{ vars.PRODUCTION_URL }}
+
+  promote:
+    if: github.ref == 'refs/heads/main'
+    needs: [deploy, latency-gate, money-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm install --global vercel@latest
+      - name: Promote to production
+        run: vercel promote "${{ needs.deploy.outputs.url }}" --yes --token=${{ secrets.VERCEL_TOKEN }}

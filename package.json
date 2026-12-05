@@ -1,0 +1,16 @@
+{
+  "name": "paylinq-checkout",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PayLinq hosted checkout page (synthetic demo app for a recording; no real payments).",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "15.5.28",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  }
+}

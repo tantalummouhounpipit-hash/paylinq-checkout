@@ -1,0 +1,4 @@
+link_id,merchant,link_amount,link_currency,expected_fee,expected_total,expected_merchant_receives
+1001,Kora Bakery (demo),4500.00,NGN,167.50,4667.50,NGN 4500.00
+1002,Lumen Prints (demo),12000.00,NGN,280.00,12280.00,NGN 12000.00
+1004,Tide Logistics (demo),60.00,USD,0.54,60.54,NGN 91200.00
