@@ -65,6 +65,7 @@ jobs:
         run: node scripts/money-gate.mjs
         env:
           DEPLOY_URL: ${{ needs.deploy.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
   promote:
     if: github.ref == 'refs/heads/main'
