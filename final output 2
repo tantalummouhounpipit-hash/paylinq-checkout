@@ -1,0 +1,3 @@
+Cause 1: money check test the live site, not the release. Fix: test the edployment, with the bypass secret. Money gate PASS
+Cause 2: speed patch ran dependent calls together. Fix: three stages. Money gate Pass. Slowest p95: 920ms, FAIL.
+Cause 3: code ran in Washington, API is in london. London slowest p95: 495ms, PASS.
