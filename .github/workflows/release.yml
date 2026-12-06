@@ -64,7 +64,7 @@ jobs:
       - name: Exact amounts for every demo link
         run: node scripts/money-gate.mjs
         env:
-          DEPLOY_URL: ${{ vars.PRODUCTION_URL }}
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
 
   promote:
     if: github.ref == 'refs/heads/main'
